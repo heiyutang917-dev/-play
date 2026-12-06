@@ -28,18 +28,8 @@ const walls = [[1, 3, 3, 4], [7, 3, 11, 4], [13, 3, 17, 4], [0, 8, 2, 10], [17, 
 const directions = [[0, 1], [-1, 0], [1, 0], [0, -1]];
 const keyboard = { arrowup: [0, -1], w: [0, -1], arrowleft: [-1, 0], a: [-1, 0], arrowdown: [0, 1], s: [0, 1], arrowright: [1, 0], d: [1, 0] };
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const badges = { curated: "示例关卡", simulation: "创作模拟", zhihu: "知乎取材", web: "全网补充", "ai-simulation": "AI 创作模拟" };
-const notices = {
-  offline: "当前使用本地素材。配置知乎密钥后可实时取材。",
-  masked: "配置里的密钥含有星号。请在本机设置中填写完整的 Access Secret。",
-  thin: "相关资料有限，本关使用创作模拟。",
-  unused: "检索到了资料，本关仅采用可核对的关联。当前呈现为创作模拟。",
-  api: "本次知乎检索暂不可用，已打开本地关卡。",
-  model: "本次直答生成暂不可用，已打开本地关卡。",
-  busy: "实时生成正忙，已打开本地关卡。",
-  network: "本次连接暂不可用，已打开本地关卡。"
-};
-let level, avatar = "hare", player, phase, choice, clueSeen, speakingAt, generation;
+const badges = { curated: "示例关卡", simulation: "创作模拟" };
+let level, avatar = "hare", player, phase, choice, clueSeen, speakingAt;
 let profile = workStyles.balanced, challengePick;
 let walkingId = 0;
 
@@ -309,51 +299,30 @@ function updateStylePreview() {
   byId("style-preview").textContent = selected.summary;
 }
 
-function setBusy(active, message) {
-  byId("generate").disabled = active;
+function setStatus(message) {
   byId("setup-status").textContent = message;
 }
 
-form.addEventListener("submit", async event => {
+form.addEventListener("submit", event => {
   event.preventDefault();
   const role = roleInput.value.normalize("NFKC").trim();
   if (!role || !/^[\p{L}\p{N}][\p{L}\p{N} &+·().\-]{0,37}$/u.test(role)) {
-    setBusy(false, "请输入简短的职业名称，例如「展会执行」。");
+    setStatus("请输入简短的职业名称，例如「展会执行」。");
     return;
   }
-  const { style } = selectedCharacter();
+  const character = selectedCharacter();
   updateStylePreview();
-  const input = { role, style };
-  generation?.abort();
-  const controller = new AbortController();
-  generation = controller;
-  setBusy(true, "正在为这个岗位准备任务和工作资料…");
-  let nextLevel;
-  try {
-    const response = await fetch("./api/scenario", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(32000)])
-    });
-    if (!response.ok) throw new Error("scenario failed");
-    nextLevel = await response.json();
-  } catch {
-    nextLevel = demoScenario(input, "network");
-  }
-  if (generation !== controller) return;
-  generation = undefined;
-  openLevel(nextLevel, selectedCharacter().avatar, true);
-  setBusy(false, notices[nextLevel.reason] ?? "关卡已准备好。");
+  const scenario = demoScenario({ role, style: character.style }, "sample");
+  openLevel(scenario, character.avatar, true);
+  setStatus("已打开内置关卡。");
 });
 
 byId("sample").addEventListener("click", () => {
-  generation?.abort();
-  generation = undefined;
   const character = selectedCharacter();
   updateStylePreview();
   roleInput.value = "内容运营助理";
   openLevel(demoScenario({ role: roleInput.value, style: character.style }, "sample"), character.avatar, true);
-  setBusy(false, "已打开内容运营示例。");
+  setStatus("已打开内容运营示例。");
 });
 
 for (const button of document.querySelectorAll("[data-role]")) {

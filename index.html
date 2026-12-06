@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="输入职业，在像素场景里见同事、接任务、做决定。">
   <meta name="theme-color" content="#243c31">
-  <title>上岗一天 · 职业试玩</title>
+  <title>上岗一天 · 备用试玩</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./game/main.js"></script>
 </head>
 <body>
   <header class="site-header">
     <div class="brand"><span aria-hidden="true" class="brand-icon"></span><span>上岗一天</span></div>
-    <span class="header-caption">像素职业试玩</span>
+    <span class="header-caption">备用试玩</span>
   </header>
   <main class="layout">
     <aside class="setup" aria-labelledby="setup-title">
       <h1 id="setup-title">今天想体验<br>什么工作？</h1>
-      <p class="intro">选个岗位，进场见见同事，亲手完成一件工作。</p>
+      <p class="intro">用内置关卡体验像素职场。自定义岗位使用模拟任务。</p>
       <form id="setup-form">
         <label for="occupation">职业名称</label>
         <input id="occupation" name="occupation" value="内容运营助理" placeholder="例如 展会执行" maxlength="38" required autocomplete="off">
@@ -67,7 +67,7 @@
           <label for="q3">时间突然变紧时</label>
           <select id="q3" name="q3"><option value="">跳过</option><option value="social">和负责人确认交付范围</option><option value="evidence">先核实最影响判断的线索</option><option value="action">先交一个可以使用的版本</option><option value="planning">重新安排接手人和时间</option></select>
         </details>
-        <button class="primary" id="generate" type="submit">生成职业关卡</button>
+        <button class="primary" id="generate" type="submit">开始试玩</button>
         <button class="secondary" id="sample" type="button">打开内容运营示例</button>
         <p id="setup-status" class="quiet" role="status"></p>
       </form>
