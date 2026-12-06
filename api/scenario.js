@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { createScenario } from "../lib/zhihu.js";
 import { demoScenario } from "../public/game/demo.js";
+import { isWorkStyle } from "../public/game/personality.js";
 
 const memo = new Map();
 const pending = new Map();
@@ -29,7 +30,7 @@ async function readInput(request) {
   if (!role || role.length > 38 || !/^[\p{L}\p{N}][\p{L}\p{N}\s&+·().\-]{0,37}$/u.test(role) || /[\r\n]/.test(role)) {
     throw new Error("invalid role");
   }
-  const style = ["social", "evidence", "balanced"].includes(body.style) ? body.style : "balanced";
+  const style = isWorkStyle(body.style) ? body.style : "balanced";
   return { role, style, sample: body.sample === true };
 }
 

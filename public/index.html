@@ -33,18 +33,24 @@
             <label><input type="radio" name="avatar" value="hare" checked><canvas width="28" height="32" aria-hidden="true" data-avatar="hare"></canvas><span>兔子</span></label>
             <label><input type="radio" name="avatar" value="fox"><canvas width="28" height="32" aria-hidden="true" data-avatar="fox"></canvas><span>狐狸</span></label>
             <label><input type="radio" name="avatar" value="otter"><canvas width="28" height="32" aria-hidden="true" data-avatar="otter"></canvas><span>水獭</span></label>
+            <label><input type="radio" name="avatar" value="cat"><canvas width="28" height="32" aria-hidden="true" data-avatar="cat"></canvas><span>灰猫</span></label>
+            <label><input type="radio" name="avatar" value="panda"><canvas width="28" height="32" aria-hidden="true" data-avatar="panda"></canvas><span>熊猫</span></label>
+            <label><input type="radio" name="avatar" value="owl"><canvas width="28" height="32" aria-hidden="true" data-avatar="owl"></canvas><span>猫头鹰</span></label>
           </div>
         </fieldset>
 
         <details class="personality">
-          <summary>角色的行动风格</summary>
+          <summary>行动风格 <span id="style-summary">自由试玩</span></summary>
           <label for="approach">开局偏好</label>
           <select id="approach" name="approach">
             <option value="auto">按选答设置</option>
             <option value="social">先沟通</option>
             <option value="evidence">先调查</option>
-            <option value="balanced">都试试</option>
+            <option value="action">先动手</option>
+            <option value="planning">先规划</option>
+            <option value="balanced">自由试玩</option>
           </select>
+          <p id="style-preview" class="style-preview" aria-live="polite">按你自己的顺序找同事、问线索。</p>
           <label for="mbti">已知 MBTI（可选）</label>
           <input id="mbti" name="mbti" list="mbti-options" maxlength="4" placeholder="例如 INFP" autocomplete="off">
           <datalist id="mbti-options">
@@ -53,13 +59,13 @@
             <option>ISTJ</option><option>ISFJ</option><option>ESTJ</option><option>ESFJ</option>
             <option>ISTP</option><option>ISFP</option><option>ESTP</option><option>ESFP</option>
           </datalist>
-          <p class="quiet">用作角色开场提示，可随时改选。也可以回答下面三个情境。</p>
+          <p class="quiet">直接选风格，或者答三道情境题。跳过答题时，MBTI 可以给出一个可改选的开局建议。</p>
           <label for="q1">收到模糊任务时</label>
-          <select id="q1" name="q1"><option value="">跳过</option><option value="social">先找同事确认目标</option><option value="evidence">先翻一份过往案例</option></select>
+          <select id="q1" name="q1"><option value="">跳过</option><option value="social">先找同事确认目标</option><option value="evidence">先翻一份过往案例</option><option value="action">先做一个能讨论的小样</option><option value="planning">先列任务和交付时间</option></select>
           <label for="q2">遇到意见分歧时</label>
-          <select id="q2" name="q2"><option value="">跳过</option><option value="social">先听双方分别在意什么</option><option value="evidence">先找数据支持哪种做法</option></select>
+          <select id="q2" name="q2"><option value="">跳过</option><option value="social">先听双方分别在意什么</option><option value="evidence">先比较两边的依据</option><option value="action">先试最容易撤回的一步</option><option value="planning">先按影响和期限排优先级</option></select>
           <label for="q3">时间突然变紧时</label>
-          <select id="q3" name="q3"><option value="">跳过</option><option value="social">和负责人确认交付范围</option><option value="evidence">先做一项最容易验证的修改</option></select>
+          <select id="q3" name="q3"><option value="">跳过</option><option value="social">和负责人确认交付范围</option><option value="evidence">先核实最影响判断的线索</option><option value="action">先交一个可以使用的版本</option><option value="planning">重新安排接手人和时间</option></select>
         </details>
         <button class="primary" id="generate" type="submit">生成职业关卡</button>
         <button class="secondary" id="sample" type="button">打开内容运营示例</button>
@@ -73,13 +79,17 @@
           <p id="place" class="place">品牌工作室 · 内容运营助理</p>
           <h2 id="level-title">发稿前的半小时</h2>
         </div>
-        <span id="mode" class="mode">示例关卡</span>
+        <div class="game-tags">
+          <span id="mode" class="mode">示例关卡</span>
+          <span id="active-style" class="active-style" hidden></span>
+        </div>
       </header>
       <div id="room" class="room">
         <canvas id="scene" width="320" height="192" role="img" aria-label="俯视像素工作场所，入口处是你的角色。"></canvas>
         <button class="stop" type="button" data-stop="lead" style="--x:22.5%;--y:42.7%" aria-label="走近负责人阿栗">阿栗</button>
         <button class="stop" type="button" data-stop="desk" style="--x:47.5%;--y:36.5%" aria-label="走到任务工位">改稿工位</button>
         <button class="stop" type="button" data-stop="design" style="--x:77.5%;--y:42.7%" aria-label="走近同事小獭">小獭</button>
+        <button class="stop" type="button" data-stop="crew" style="--x:72.5%;--y:76.5%" aria-label="走近协作同事团团">团团</button>
         <div id="speech" class="speech" role="status" hidden>
           <strong id="speaker"></strong><p id="line"></p>
         </div>

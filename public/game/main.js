@@ -1,5 +1,6 @@
 import { createScene, drawPortrait } from "./scene.js";
 import { demoScenario } from "./demo.js";
+import { chooseWorkStyle, isWorkStyle, workStyles } from "./personality.js";
 
 const byId = id => document.getElementById(id);
 const form = byId("setup-form");
@@ -14,10 +15,12 @@ const references = byId("references");
 const stops = {
   lead: { x: 4, y: 5, name: "阿栗" },
   desk: { x: 9, y: 4 },
-  design: { x: 15, y: 5, name: "小獭" }
+  design: { x: 15, y: 5, name: "小獭" },
+  crew: { x: 14, y: 9, name: "团团", approach: { x: 12, y: 9 } }
 };
 const stopButtons = [...room.querySelectorAll("[data-stop]")];
 const steps = [...document.querySelectorAll("[data-step]")];
+const stepIndex = { brief: 0, challenge: 1, task: 1, handoff: 2, review: 3, debrief: 3, done: 4 };
 const tile = 16;
 const cols = canvas.width / tile;
 const rows = canvas.height / tile;
@@ -37,6 +40,7 @@ const notices = {
   network: "本次连接暂不可用，已打开本地关卡。"
 };
 let level, avatar = "hare", player, phase, choice, clueSeen, speakingAt, generation;
+let profile = workStyles.balanced, challengePick;
 let walkingId = 0;
 
 function element(tag, content, className) {
@@ -126,10 +130,10 @@ function say(stop, role, line) {
 function next(stop, text) {
   byId("objective").textContent = text;
   for (const button of stopButtons) button.toggleAttribute("data-next", button.dataset.stop === stop);
-  const active = ["brief", "task", "handoff", "review", "debrief", "done"].indexOf(phase);
+  const active = stepIndex[phase];
   steps.forEach((step, index) => {
-    step.toggleAttribute("data-active", index === Math.min(active, 3) && phase !== "done");
-    step.toggleAttribute("data-done", index < Math.min(active, 3) || phase === "done");
+    step.toggleAttribute("data-active", index === active);
+    step.toggleAttribute("data-done", index < active);
   });
 }
 
@@ -171,11 +175,14 @@ function showDesk() {
     say("desk", level.station, "先和阿栗确认今天要交付什么。");
     return;
   }
+  if (phase === "challenge") {
+    say("desk", level.station, "团团那里有个临时变化，先去看看，再回工位开工。");
+    return;
+  }
   if (phase === "task") {
     const context = [level.context];
-    if (clueSeen) context.push("你从小獭那里得知 · " + level.clue);
-    if (level.style === "social") context.push("阿栗等你在交接时说明，你的做法怎么回应刚确认的目标。");
-    if (level.style === "evidence") context.push("小獭交接时会问，你做判断前用了哪条线索。");
+    if (clueSeen) context.push("你掌握的线索 · " + level.clue);
+    if (challengePick) context.push("临场记录 · " + challengePick.note);
     panel(level.task, context, level.options.map(option => [option.label, () => {
       choice = option;
       phase = "handoff";
@@ -192,18 +199,45 @@ function showDesk() {
   }
 }
 
+function meetCrew() {
+  const role = "协作同事";
+  if (phase === "challenge") {
+    const challenge = profile.challenge;
+    say("crew", role, challenge.prompt);
+    panel(challenge.title, [], challenge.options.map(option => [option.label, () => {
+      challengePick = option;
+      if (option.revealClue) clueSeen = true;
+      phase = "task";
+      next("desk", "带上临场记录，到「" + level.station + "」完成任务。");
+      say("crew", role, option.reply);
+      panel("临场记录", [option.note], [["带着记录去工位", () => goTo("desk")]]);
+    }]));
+  } else if (phase === "brief") {
+    say("crew", role, "我在这儿帮大家协调。你可以先找阿栗领任务。");
+  } else if (phase === "task" && !clueSeen) {
+    clueSeen = true;
+    say("crew", role, "我带来了小獭的记录。" + level.clue);
+  } else {
+    say("crew", role, challengePick?.note ?? "交接时把你为什么这么选，也一起告诉接手的同事。");
+  }
+}
+
 function meet(stop) {
   if (stop === "desk") { showDesk(); return; }
+  if (stop === "crew") { meetCrew(); return; }
   if (stop === "lead") {
     if (phase === "brief") {
-      phase = "task";
-      next("desk", "到「" + level.station + "」做任务，也可以先找小獭问线索。");
+      phase = profile.challenge ? "challenge" : "task";
+      if (profile.challenge) next("crew", "找熊猫团团处理临场变化，再去工位。");
+      else next("desk", "到「" + level.station + "」做任务，也可以先找小獭问线索。");
       say("lead", level.leadRole, level.brief);
     } else if (phase === "debrief" || phase === "done") {
       phase = "done";
       next(null, "已完成 · 你做了一次判断、一次交接和一次复盘。");
       say("lead", level.leadRole, choice.review);
-      panel("复盘记录", ["你的处理 · " + choice.label, "模拟结果 · " + choice.outcome, choice.review], [
+      const recap = ["你的处理 · " + choice.label, "模拟结果 · " + choice.outcome, choice.review];
+      if (challengePick) recap.push("临场选择 · " + challengePick.label, "交接记录 · " + challengePick.note);
+      panel("复盘记录", recap, [
         ["再试另一条路线", () => openLevel(level, avatar)]
       ]);
       showSources();
@@ -215,8 +249,9 @@ function meet(stop) {
   if (phase === "handoff") {
     phase = "review";
     next("desk", "回「" + level.station + "」看这次处理带来了什么。");
-    say("design", level.colleagueRole, choice.handoff);
-  } else if (phase === "task" || (phase === "brief" && level.style === "evidence")) {
+    const handoff = challengePick ? choice.handoff + " 我也收到了你写的临场记录。" : choice.handoff;
+    say("design", level.colleagueRole, handoff);
+  } else if (phase === "task" || phase === "challenge" || (phase === "brief" && level.style === "evidence")) {
     clueSeen = true;
     if (phase === "brief") next("lead", "带着你看到的线索，去找阿栗确认任务。");
     say("design", level.colleagueRole, level.clue);
@@ -227,16 +262,19 @@ function meet(stop) {
 
 function goTo(stop) {
   const spot = stops[stop];
+  const destination = spot.approach ?? { x: spot.x, y: spot.y + 1 };
   stopButtons.find(button => button.dataset.stop === stop).focus({ preventScroll: true });
-  walk(spot.x, spot.y + 1, () => meet(stop));
+  walk(destination.x, destination.y, () => meet(stop));
 }
 
 function openLevel(nextLevel, nextAvatar, scroll = false) {
   walkingId++;
   level = nextLevel;
+  profile = isWorkStyle(level.style) ? workStyles[level.style] : workStyles.balanced;
   avatar = nextAvatar;
   phase = "brief";
   choice = undefined;
+  challengePick = undefined;
   clueSeen = false;
   player = { x: 9, y: 10 };
   hideInteraction();
@@ -245,6 +283,9 @@ function openLevel(nextLevel, nextAvatar, scroll = false) {
   byId("level-title").textContent = level.title;
   byId("place").textContent = level.place + " · " + level.role;
   byId("mode").textContent = badges[level.mode] ?? "创作模拟";
+  const styleTag = byId("active-style");
+  styleTag.textContent = profile.label;
+  styleTag.hidden = !profile.challenge;
   const desk = stopButtons.find(button => button.dataset.stop === "desk");
   desk.textContent = level.station;
   desk.setAttribute("aria-label", "走到" + level.station);
@@ -258,15 +299,14 @@ function openLevel(nextLevel, nextAvatar, scroll = false) {
 
 function selectedCharacter() {
   const fields = new FormData(form);
-  let style = fields.get("approach");
-  if (style === "auto") {
-    const answers = ["q1", "q2", "q3"].map(key => fields.get(key)).filter(Boolean);
-    const score = answers.reduce((sum, answer) => sum + (answer === "social" ? 1 : -1), 0);
-    const mbti = String(fields.get("mbti")).trim().toUpperCase();
-    style = score > 0 ? "social" : score < 0 ? "evidence" : "balanced";
-    if (!answers.length && /^[IE][NS][TF][JP]$/.test(mbti)) style = mbti[0] === "E" ? "social" : "evidence";
-  }
+  const style = chooseWorkStyle(fields.get("approach"), ["q1", "q2", "q3"].map(key => fields.get(key)), fields.get("mbti"));
   return { style, avatar: fields.get("avatar") };
+}
+
+function updateStylePreview() {
+  const selected = workStyles[selectedCharacter().style];
+  byId("style-summary").textContent = selected.label;
+  byId("style-preview").textContent = selected.summary;
 }
 
 function setBusy(active, message) {
@@ -281,7 +321,8 @@ form.addEventListener("submit", async event => {
     setBusy(false, "请输入简短的职业名称，例如「展会执行」。");
     return;
   }
-  const { style, avatar } = selectedCharacter();
+  const { style } = selectedCharacter();
+  updateStylePreview();
   const input = { role, style };
   generation?.abort();
   const controller = new AbortController();
@@ -301,7 +342,7 @@ form.addEventListener("submit", async event => {
   }
   if (generation !== controller) return;
   generation = undefined;
-  openLevel(nextLevel, avatar, true);
+  openLevel(nextLevel, selectedCharacter().avatar, true);
   setBusy(false, notices[nextLevel.reason] ?? "关卡已准备好。");
 });
 
@@ -309,6 +350,7 @@ byId("sample").addEventListener("click", () => {
   generation?.abort();
   generation = undefined;
   const character = selectedCharacter();
+  updateStylePreview();
   roleInput.value = "内容运营助理";
   openLevel(demoScenario({ role: roleInput.value, style: character.style }, "sample"), character.avatar, true);
   setBusy(false, "已打开内容运营示例。");
@@ -320,10 +362,14 @@ for (const button of document.querySelectorAll("[data-role]")) {
 for (const button of stopButtons) button.addEventListener("click", () => goTo(button.dataset.stop));
 for (const portrait of document.querySelectorAll("[data-avatar]")) drawPortrait(portrait, portrait.dataset.avatar);
 form.addEventListener("change", event => {
-  if (event.target.name !== "avatar") return;
-  avatar = event.target.value;
-  drawRoom();
+  if (event.target.name === "avatar") {
+    avatar = event.target.value;
+    drawRoom();
+  } else {
+    updateStylePreview();
+  }
 });
+byId("mbti").addEventListener("input", updateStylePreview);
 canvas.addEventListener("click", event => {
   const bounds = canvas.getBoundingClientRect();
   const x = Math.floor((event.clientX - bounds.left) / bounds.width * cols);
@@ -336,7 +382,8 @@ game.addEventListener("keydown", event => {
   if (key === "e") {
     const stop = Object.keys(stops).find(name => {
       const point = stops[name];
-      return Math.abs(player.x - point.x) + Math.abs(player.y - point.y) <= 1;
+      return Math.abs(player.x - point.x) + Math.abs(player.y - point.y) <= 1 ||
+        (point.approach?.x === player.x && point.approach?.y === player.y);
     });
     if (stop) {
       event.preventDefault();

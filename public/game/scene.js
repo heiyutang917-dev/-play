@@ -16,11 +16,33 @@ const hare = [
   ".ohhhkkhhhho..","..oohhhhhoo...","...olclllo....","..ohlclllho...",
   "..ohlllllho...","...ollllo.....","...okk.kk....."
 ];
+const cat = [
+  "..o........o..","..oo......oo..","..opoooooopo..","..ommmmmmmmo..",
+  ".ommmmmmmmmmo.",".omkmmmmmmkmo.",".ompmmkkmmpmo.",
+  "..owwwmmwwwo..","...oowwwwoo...","...ouuuuuo....",
+  "..omuucuumoo..","..omuuuuumomo.","...ouuuuooomo.","...ouuuuuooo..",
+  "...okk.kk....."
+];
+const panda = [
+  "..oo......oo..",".okko....okko.",".okooooooooo.",
+  ".oohhhhhhhhoo.","..ohhhhhhhho..",".ohkkhhhhkkho.",
+  ".ohkkhhhhkkho.",".ohhhhkkhhhho.","..ohhhhhhhho..",
+  "...oooooooo...","..oghhqhhggo..","..okhggghkko..",
+  "...oggggggo...","...okkkkkko...","...okk.kk....."
+];
+const owl = [
+  "....o....o....","...oqo..oqo...","..oqqoooqqqo..",".oqqqqqqqqqqo.",
+  ".oqhhqhhqhqo..",".oqhkhhhkhqo..",".oqhhhchhhqo.",
+  "..oqhhchhqo...","...oqqqqqo....","..oqpppppqo...",
+  "..oqppqppqo...","..oqpppppqo...","...opppppo....",
+  "...oqq.qqo....","...occ.cc....."
+];
 const colors = {
   o:"#353c2f", a:"#d97543", w:"#fff0c9", k:"#2d3026", g:"#668557",
-  b:"#956847", e:"#ead0a3", t:"#428e88", h:"#fff1d6", l:"#8075a4", c:"#e9b867"
+  b:"#956847", e:"#ead0a3", t:"#428e88", h:"#fff1d6", l:"#8075a4", c:"#e9b867",
+  m:"#a493ae", p:"#db8b80", q:"#d6a763", u:"#527e9b"
 };
-const sprites = { fox, otter, hare };
+const sprites = { fox, otter, hare, cat, panda, owl };
 
 export function drawPortrait(canvas, avatar) {
   const ctx = canvas.getContext("2d");
@@ -192,6 +214,7 @@ export function createScene(canvas) {
     const actors = [
       { sprite: fox, spot: stops.lead, you: false },
       { sprite: otter, spot: stops.design, you: false },
+      { sprite: panda, spot: stops.crew, you: false },
       { sprite: sprites[avatar] ?? hare, spot: player, you: true }
     ];
     actors.sort((a, b) => a.spot.y - b.spot.y);
